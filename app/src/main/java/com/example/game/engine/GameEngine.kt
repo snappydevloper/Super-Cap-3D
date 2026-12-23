@@ -57,8 +57,6 @@ class GameEngine(
     private var bannerSeq: Int = 0
     private var hudEmitAccum: Float = 0f
     private var nextPowerUpId: Int = 100
-    private var nextPopupCoinId: Int = 5000
-    private var nextEnemyId: Int = 9000
     private var highScore: Int = 0
     private var starsByWorld: Map<Int, Int> = emptyMap()
     private var comboCount: Int = 0
@@ -99,7 +97,10 @@ class GameEngine(
     fun togglePause() {
         synchronized(stateLock) {
             mode = when (mode) {
-                GameMode.PLAYING -> GameMode.PAUSED
+                GameMode.PLAYING -> {
+                    clearInputs()
+                    GameMode.PAUSED
+                }
                 GameMode.PAUSED -> GameMode.PLAYING
                 else -> mode
             }
@@ -110,6 +111,7 @@ class GameEngine(
     fun pauseIfPlaying() {
         synchronized(stateLock) {
             if (mode == GameMode.PLAYING) {
+                clearInputs()
                 mode = GameMode.PAUSED
                 emitHud(force = true)
             }
@@ -171,10 +173,21 @@ class GameEngine(
         camRotateInput = dir
     }
 
+    private fun clearInputs() {
+        inputX = 0f
+        inputY = 0f
+        jumpHeld = false
+        jumpPressedQueued = false
+        actionPressedQueued = false
+        poundPressedQueued = false
+        camRotateInput = 0f
+    }
+
     private fun loadWorld(index: Int, keepMode: GameMode) {
         worldIndex = index.coerceIn(0, LevelFactory.WORLD_COUNT - 1)
         level = LevelFactory.create(worldIndex)
         mode = keepMode
+        clearInputs()
         powerUps.clear()
         fireballs.clear()
         particles.clear()
@@ -270,6 +283,8 @@ class GameEngine(
             timeLeft = (timeLeft - dt).coerceAtLeast(0f)
             if (timeLeft <= 0f) {
                 damagePlayer(fatal = true)
+                if (mode != GameMode.PLAYING) return
+                timeLeft = 300f
             }
 
             updatePlatforms(dt)
@@ -518,7 +533,18 @@ class GameEngine(
                         if (player.isGroundPounding) {
                             player.isGroundPounding = false
                             cameraShake = 0.45f
-                            shockwaves.add(Shockwave(player.x, player.y + 0.08f, player.z, 0.5f, 4.5f, 14f, floatArrayOf(1f, 0.85f, 0.3f)))
+                            shockwaves.add(
+                                Shockwave(
+                                    player.x,
+                                    player.y + 0.08f,
+                                    player.z,
+                                    0.5f,
+                                    4.5f,
+                                    14f,
+                                    floatArrayOf(1f, 0.85f, 0.3f),
+                                    isHazard = false
+                                )
+                            )
                             spawnBurst(player.x, player.y, player.z, 12, 1f, 0.85f, 0.4f, 9f)
                             onHaptic(HapticEvent.STOMP)
                             sound.playBlockBump()
@@ -651,7 +677,6 @@ class GameEngine(
                             )
                         )
                     }
-                    else -> Unit
                 }
             }
         } else if (p.type == PlatformType.BRICK) {
@@ -727,6 +752,11 @@ class GameEngine(
                         pu.vy = 0f
                     }
                 }
+                if (pu.y < level.killY - 2f) {
+                    pu.active = false
+                    iter.remove()
+                    continue
+                }
             }
             // Pickup check
             val dist = hypot(pu.x - player.x, pu.z - player.z)
@@ -764,6 +794,11 @@ class GameEngine(
             fb.x += fb.vx * dt
             fb.y += fb.vy * dt
             fb.z += fb.vz * dt
+            if (fb.y < level.killY - 2f) {
+                fb.active = false
+                iter.remove()
+                continue
+            }
 
             // Bounce on platforms
             for (p in level.platforms) {
@@ -849,9 +884,10 @@ class GameEngine(
                         if (abs(e.x - e.startX) > e.patrolRange + 3.5f) {
                             e.vx = -e.vx
                         }
-                        // Sliding shell knocks out other enemies!
+                        // Sliding shell knocks out other enemies on the same height band!
                         for (other in level.enemies) {
                             if (other.id != e.id && other.alive &&
+                                abs(other.y - e.y) < 1.2f &&
                                 hypot(other.x - e.x, other.z - e.z) < 1.0f
                             ) {
                                 defeatEnemy(other, bounce = false)
@@ -1044,7 +1080,8 @@ class GameEngine(
                             radius = 1.2f,
                             maxRadius = b.arenaRadius * 1.6f,
                             speed = 9.0f * speedMult,
-                            color = if (b.rageMode) floatArrayOf(1f, 0.15f, 0.15f) else floatArrayOf(1f, 0.45f, 0.08f)
+                            color = if (b.rageMode) floatArrayOf(1f, 0.15f, 0.15f) else floatArrayOf(1f, 0.45f, 0.08f),
+                            isHazard = true
                         )
                     )
                     spawnBurst(b.x, b.groundY + 0.2f, b.z, 18, 1f, 0.55f, 0.15f, 12f)
@@ -1059,7 +1096,7 @@ class GameEngine(
                 b.phaseTimer -= dt
                 val fireInterval = if (b.rageMode) 0.45f else 0.7f
                 if ((prev / fireInterval).toInt() != (b.phaseTimer / fireInterval).toInt()) {
-                    val spread = if (b.rageMode) listOf(-0.28f, 0f, 0.28f) else listOf(-0.18f, 0.18f)
+                    val spread = if (b.rageMode) RAGE_FIRE_SPREAD else NORMAL_FIRE_SPREAD
                     val baseAngle = atan2(dxToPlayer, dzToPlayer)
                     for (offset in spread) {
                         val a = baseAngle + offset
@@ -1141,7 +1178,18 @@ class GameEngine(
             for (s in level.stars) {
                 if (s.isGrandStar) s.visible = true
             }
-            shockwaves.add(Shockwave(b.x, b.groundY + 0.2f, b.z, 0.8f, 14f, 12f, floatArrayOf(1f, 0.88f, 0.2f)))
+            shockwaves.add(
+                Shockwave(
+                    b.x,
+                    b.groundY + 0.2f,
+                    b.z,
+                    0.8f,
+                    14f,
+                    12f,
+                    floatArrayOf(1f, 0.88f, 0.2f),
+                    isHazard = false
+                )
+            )
             spawnBurst(b.x, b.y + 1.6f, b.z, 40, 1f, 0.85f, 0.1f, 16f)
             sound.playVictory()
             showBanner("${b.name} DEFEATED!", 2.8f)
@@ -1172,8 +1220,7 @@ class GameEngine(
                 iter.remove()
                 continue
             }
-            // Only damage player if playing and shockwave is a boss hazard (red/orange)
-            if (mode == GameMode.PLAYING && sw.color[1] < 0.7f) {
+            if (mode == GameMode.PLAYING && sw.isHazard) {
                 val dist = hypot(player.x - sw.x, player.z - sw.z)
                 if (abs(dist - sw.radius) < 0.55f && abs(player.y - sw.y) < 0.68f) {
                     damagePlayer(fatal = false)
@@ -1242,6 +1289,7 @@ class GameEngine(
 
     private fun triggerVictory() {
         if (mode == GameMode.VICTORY) return
+        clearInputs()
         mode = GameMode.VICTORY
         val timeBonus = timeLeft.toInt() * 5
         score += timeBonus
@@ -1266,6 +1314,8 @@ class GameEngine(
             if (player.health > 0) {
                 player.invulnTimer = 1.65f
                 player.hurtTimer = 0.25f
+                player.grounded = false
+                player.onPlatformId = -1
                 player.vy = 8.2f
                 val rad = Math.toRadians(player.facingYaw.toDouble())
                 player.vx = -sin(rad).toFloat() * 4.5f
@@ -1279,6 +1329,7 @@ class GameEngine(
         // Lost a life!
         player.lives--
         if (player.lives <= 0) {
+            clearInputs()
             mode = GameMode.GAME_OVER
             sound.playGameOver()
             val saved = prefs.recordRun(worldIndex, score, coinsCollected, level.stars.count { it.collected })
@@ -1287,12 +1338,15 @@ class GameEngine(
             emitHud(force = true)
         } else {
             // Respawn at checkpoint with refreshed HP
+            clearInputs()
             player.x = player.spawnX
             player.y = player.spawnY + 1.0f
             player.z = player.spawnZ
             player.vx = 0f
             player.vy = 0f
             player.vz = 0f
+            player.grounded = false
+            player.onPlatformId = -1
             player.health = player.maxHealth
             player.invulnTimer = 2.0f
             player.isGroundPounding = false
@@ -1389,5 +1443,10 @@ class GameEngine(
         if (diff > 180f) diff -= 360f
         if (diff < -180f) diff += 360f
         return current + diff * factor
+    }
+
+    companion object {
+        private val RAGE_FIRE_SPREAD = floatArrayOf(-0.28f, 0f, 0.28f)
+        private val NORMAL_FIRE_SPREAD = floatArrayOf(-0.18f, 0.18f)
     }
 }

@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.opengl.GLES20
 import android.opengl.GLUtils
+import androidx.core.graphics.createBitmap
 
 enum class TexId {
     WHITE,
@@ -64,11 +65,11 @@ class TextureAtlas {
     }
 
     private fun makeSolid(color: Int): Bitmap =
-        Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        createBitmap(8, 8).apply { eraseColor(color) }
 
     private fun makeGrassTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val cell = size / 2f
@@ -87,7 +88,7 @@ class TextureAtlas {
 
     private fun makeDirtTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(168, 106, 56))
         val p = Paint()
@@ -108,7 +109,7 @@ class TextureAtlas {
 
     private fun makeBrickTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(72, 34, 22))
         val brick = Paint().apply { color = Color.rgb(198, 88, 48) }
@@ -133,7 +134,7 @@ class TextureAtlas {
 
     private fun makeQuestionTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(164, 96, 12))
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -163,7 +164,7 @@ class TextureAtlas {
 
     private fun makeUsedBlockTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(92, 66, 48))
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -180,7 +181,7 @@ class TextureAtlas {
 
     private fun makePipeTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         val p = Paint()
         for (x in 0 until size) {
@@ -200,7 +201,7 @@ class TextureAtlas {
 
     private fun makeStoneTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(212, 204, 186))
         val p = Paint()
@@ -215,7 +216,7 @@ class TextureAtlas {
 
     private fun makeCastleTileTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(36, 32, 42))
         val p = Paint()
@@ -235,7 +236,7 @@ class TextureAtlas {
 
     private fun makeLavaTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(218, 52, 12))
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -257,7 +258,7 @@ class TextureAtlas {
 
     private fun makeWoodTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(168, 104, 48))
         val p = Paint()
@@ -272,7 +273,7 @@ class TextureAtlas {
 
     private fun makeCrumbleTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(220, 186, 118))
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -290,7 +291,7 @@ class TextureAtlas {
 
     private fun makeCheckerTexture(): Bitmap {
         val size = 128
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         val p = Paint()
         val cell = size / 4f
@@ -305,7 +306,7 @@ class TextureAtlas {
 
     private fun makeGoldTexture(): Bitmap {
         val size = 64
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val c = Canvas(bmp)
         c.drawColor(Color.rgb(255, 204, 34))
         val p = Paint()

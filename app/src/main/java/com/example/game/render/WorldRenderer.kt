@@ -104,13 +104,26 @@ class WorldRenderer(private val engine: GameEngine) : GLSurfaceView.Renderer {
             val idealY = targetY + sin(pitch) * dist
             val idealZ = targetZ + cos(yaw) * cos(pitch) * dist
 
-            val smooth = (dt * 7.5f).coerceAtMost(1f)
-            camX += (idealX - camX) * smooth
-            camY += (idealY - camY) * smooth
-            camZ += (idealZ - camZ) * smooth
-            lookX += (targetX - lookX) * (dt * 10f).coerceAtMost(1f)
-            lookY += (targetY - lookY) * (dt * 10f).coerceAtMost(1f)
-            lookZ += (targetZ - lookZ) * (dt * 10f).coerceAtMost(1f)
+            val dCamX = idealX - camX
+            val dCamY = idealY - camY
+            val dCamZ = idealZ - camZ
+            if (dCamX * dCamX + dCamY * dCamY + dCamZ * dCamZ > 900f) {
+                camX = idealX
+                camY = idealY
+                camZ = idealZ
+                lookX = targetX
+                lookY = targetY
+                lookZ = targetZ
+            } else {
+                val smooth = (dt * 7.5f).coerceAtMost(1f)
+                camX += dCamX * smooth
+                camY += dCamY * smooth
+                camZ += dCamZ * smooth
+                val lookSmooth = (dt * 10f).coerceAtMost(1f)
+                lookX += (targetX - lookX) * lookSmooth
+                lookY += (targetY - lookY) * lookSmooth
+                lookZ += (targetZ - lookZ) * lookSmooth
+            }
 
             val shake = engine.cameraShake
             val sx = if (shake > 0f) sin(t * 68f) * shake * 0.45f else 0f

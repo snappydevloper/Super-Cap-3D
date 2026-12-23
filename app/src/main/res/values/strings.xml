@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">Super Cap 3D</string>
-    <string name="title_tagline">3D Platform Adventure</string>
     <string name="action_play">PLAY</string>
     <string name="action_worlds">WORLDS</string>
     <string name="action_resume">RESUME</string>
@@ -16,7 +15,6 @@
     <string name="boss_defeated_title">BOSS DEFEATED!</string>
     <string name="game_over_title">GAME OVER</string>
     <string name="worlds_title">SELECT WORLD</string>
-    <string name="controls_hint">Drag to turn camera</string>
     <string name="cd_pause">Pause game</string>
     <string name="cd_sound_on">Sound on</string>
     <string name="cd_sound_off">Sound off</string>

@@ -38,6 +38,13 @@ import com.example.R
 import com.example.ui.theme.*
 import kotlin.math.hypot
 
+private val JOYSTICK_TICKS = arrayOf(
+    Offset(0f, -1f),
+    Offset(0f, 1f),
+    Offset(-1f, 0f),
+    Offset(1f, 0f)
+)
+
 @Composable
 fun GameControlsOverlay(
     canShootFire: Boolean,
@@ -156,6 +163,11 @@ private fun VirtualJoystick(
     val density = LocalDensity.current
     val radiusPx = with(density) { (size / 2).toPx() * 0.72f }
     var knobOffset by remember { mutableStateOf(Offset.Zero) }
+    val currentOnMove by rememberUpdatedState(onMoveChange)
+
+    DisposableEffect(Unit) {
+        onDispose { currentOnMove(0f, 0f) }
+    }
 
     Box(
         modifier = modifier
@@ -166,7 +178,7 @@ private fun VirtualJoystick(
                         val event = awaitPointerEvent()
                         val active = event.changes.firstOrNull { it.pressed }
                         if (active != null) {
-                            active.consume()
+                            event.changes.forEach { it.consume() }
                             val center = Offset(this.size.width / 2f, this.size.height / 2f)
                             val delta = active.position - center
                             val dist = hypot(delta.x, delta.y)
@@ -178,10 +190,13 @@ private fun VirtualJoystick(
                             knobOffset = clamped
                             val nx = (clamped.x / radiusPx).let { if (kotlin.math.abs(it) < 0.1f) 0f else it }
                             val ny = (clamped.y / radiusPx).let { if (kotlin.math.abs(it) < 0.1f) 0f else it }
-                            onMoveChange(nx, ny)
-                        } else if (knobOffset != Offset.Zero) {
-                            knobOffset = Offset.Zero
-                            onMoveChange(0f, 0f)
+                            currentOnMove(nx, ny)
+                        } else {
+                            event.changes.forEach { it.consume() }
+                            if (knobOffset != Offset.Zero) {
+                                knobOffset = Offset.Zero
+                                currentOnMove(0f, 0f)
+                            }
                         }
                     }
                 }
@@ -203,11 +218,11 @@ private fun VirtualJoystick(
                 style = Stroke(width = 3.5f)
             )
             val tickDist = baseR * 0.72f
-            for ((dx, dy) in listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f)) {
+            for (dir in JOYSTICK_TICKS) {
                 drawCircle(
                     color = Color(0x66FFFFFF),
                     radius = 4.5f,
-                    center = Offset(c.x + dx * tickDist, c.y + dy * tickDist)
+                    center = Offset(c.x + dir.x * tickDist, c.y + dir.y * tickDist)
                 )
             }
             val puckCenter = c + knobOffset
@@ -241,6 +256,11 @@ private fun HoldJumpButton(
     modifier: Modifier = Modifier
 ) {
     var pressed by remember { mutableStateOf(false) }
+    val currentOnJump by rememberUpdatedState(onJumpChange)
+
+    DisposableEffect(Unit) {
+        onDispose { currentOnJump(false) }
+    }
 
     Box(
         modifier = modifier
@@ -252,9 +272,12 @@ private fun HoldJumpButton(
                         val isDown = event.changes.any { it.pressed }
                         if (isDown != pressed) {
                             pressed = isDown
-                            onJumpChange(isDown)
+                            currentOnJump(isDown)
                         }
-                        if (event.type == PointerEventType.Press || event.type == PointerEventType.Move) {
+                        if (event.type == PointerEventType.Press ||
+                            event.type == PointerEventType.Move ||
+                            event.type == PointerEventType.Release
+                        ) {
                             event.changes.forEach { it.consume() }
                         }
                     }
@@ -300,6 +323,7 @@ private fun ArcadeActionButton(
     icon: @Composable () -> Unit
 ) {
     var pressed by remember { mutableStateOf(false) }
+    val currentOnPress by rememberUpdatedState(onPress)
     Box(
         modifier = modifier
             .size(size)
@@ -309,10 +333,10 @@ private fun ArcadeActionButton(
                         val event = awaitPointerEvent()
                         val isDown = event.changes.any { it.pressed }
                         if (isDown && !pressed) {
-                            onPress()
+                            currentOnPress()
                         }
                         pressed = isDown
-                        if (isDown) event.changes.forEach { it.consume() }
+                        event.changes.forEach { it.consume() }
                     }
                 }
             }
@@ -344,6 +368,12 @@ private fun HoldCameraChip(
     testTag: String
 ) {
     var held by remember { mutableStateOf(false) }
+    val currentOnHold by rememberUpdatedState(onHoldChange)
+
+    DisposableEffect(Unit) {
+        onDispose { currentOnHold(false) }
+    }
+
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -355,9 +385,9 @@ private fun HoldCameraChip(
                         val isDown = event.changes.any { it.pressed }
                         if (isDown != held) {
                             held = isDown
-                            onHoldChange(isDown)
+                            currentOnHold(isDown)
                         }
-                        if (isDown) event.changes.forEach { it.consume() }
+                        event.changes.forEach { it.consume() }
                     }
                 }
             }

@@ -2,6 +2,7 @@ package com.example.game.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 data class SavedProgress(
     val highScore: Int = 0,
@@ -31,15 +32,15 @@ class GamePreferences(context: Context) {
         val currentHigh = prefs.getInt("high_score", 0)
         val currentCoins = prefs.getInt("total_coins", 0)
         val currentStars = prefs.getInt("world_stars_$worldIndex", 0)
-        prefs.edit()
-            .putInt("high_score", maxOf(currentHigh, score))
-            .putInt("total_coins", currentCoins + coins)
-            .putInt("world_stars_$worldIndex", maxOf(currentStars, starsEarned))
-            .apply()
+        prefs.edit {
+            putInt("high_score", maxOf(currentHigh, score))
+            putInt("total_coins", currentCoins + coins)
+            putInt("world_stars_$worldIndex", maxOf(currentStars, starsEarned))
+        }
         return load()
     }
 
     fun setSoundEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean("sound_enabled", enabled).apply()
+        prefs.edit { putBoolean("sound_enabled", enabled) }
     }
 }

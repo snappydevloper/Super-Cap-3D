@@ -278,7 +278,8 @@ data class Shockwave(
     val maxRadius: Float = 12f,
     val speed: Float = 8.5f,
     val color: FloatArray = floatArrayOf(1f, 0.35f, 0.08f),
-    var active: Boolean = true
+    var active: Boolean = true,
+    val isHazard: Boolean = false
 )
 
 data class Particle(

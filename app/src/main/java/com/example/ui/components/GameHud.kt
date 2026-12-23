@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -156,12 +158,14 @@ fun GameHud(
             ) {
                 HudPill {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val coinsCd = stringResource(R.string.cd_coins)
                         Box(
                             modifier = Modifier
                                 .size(13.dp)
                                 .clip(CircleShape)
                                 .background(CoinGold)
                                 .border(1.5.dp, CoinGoldLight, CircleShape)
+                                .semantics { contentDescription = coinsCd }
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
