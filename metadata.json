@@ -1,0 +1,6 @@
+{
+  "name": "Super Cap 3D",
+  "description": "A vibrant 3D platforming adventure featuring classic levels, obstacles, power-ups, touch controls, and multi-phase boss fights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

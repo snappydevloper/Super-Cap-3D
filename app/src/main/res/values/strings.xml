@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Super Cap 3D</string>
+    <string name="title_tagline">3D Platform Adventure</string>
+    <string name="action_play">PLAY</string>
+    <string name="action_worlds">WORLDS</string>
+    <string name="action_resume">RESUME</string>
+    <string name="action_restart">RETRY</string>
+    <string name="action_menu">MENU</string>
+    <string name="action_next_world">NEXT WORLD</string>
+    <string name="action_jump">JUMP</string>
+    <string name="action_spin">SPIN</string>
+    <string name="action_fire">FIRE</string>
+    <string name="action_pound">POUND</string>
+    <string name="paused_title">PAUSED</string>
+    <string name="victory_title">COURSE CLEAR!</string>
+    <string name="boss_defeated_title">BOSS DEFEATED!</string>
+    <string name="game_over_title">GAME OVER</string>
+    <string name="worlds_title">SELECT WORLD</string>
+    <string name="controls_hint">Drag to turn camera</string>
+    <string name="cd_pause">Pause game</string>
+    <string name="cd_sound_on">Sound on</string>
+    <string name="cd_sound_off">Sound off</string>
+    <string name="cd_camera_left">Rotate camera left</string>
+    <string name="cd_camera_right">Rotate camera right</string>
+    <string name="cd_jump">Jump</string>
+    <string name="cd_action">Spin or shoot fireball</string>
+    <string name="cd_pound">Ground pound</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_lives">Lives remaining</string>
+    <string name="cd_coins">Coins collected</string>
+    <string name="cd_stars">Stars collected</string>
+</resources>
