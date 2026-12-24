@@ -40,10 +40,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
-        }
 
         val prefs = GamePreferences(this)
         soundEngine = SoundEngine(prefs.load().soundEnabled)
@@ -54,21 +50,40 @@ class MainActivity : ComponentActivity() {
             preserveEGLContextOnPause = true
             setRenderer(WorldRenderer(gameEngine))
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            var lastScaled = false
             var lastRenderW = 0
             var lastRenderH = 0
+            var pendingResize: Runnable? = null
             addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
                 val lw = right - left
                 val lh = bottom - top
                 if (lw <= 0 || lh <= 0) return@addOnLayoutChangeListener
                 val shortSide = minOf(lw, lh)
-                val s = if (shortSide > 720) 720f / shortSide else 1f
-                val rw = (lw * s).toInt().coerceAtLeast(360)
-                val rh = (lh * s).toInt().coerceAtLeast(360)
-                if (rw != lastRenderW || rh != lastRenderH) {
-                    lastRenderW = rw
-                    lastRenderH = rh
-                    holder.setFixedSize(rw, rh)
+                val shouldScale = shortSide > 720
+                val rw = if (shouldScale) (lw * (720f / shortSide)).toInt().coerceAtLeast(360) else 0
+                val rh = if (shouldScale) (lh * (720f / shortSide)).toInt().coerceAtLeast(360) else 0
+                if (shouldScale == lastScaled && rw == lastRenderW && rh == lastRenderH) {
+                    return@addOnLayoutChangeListener
                 }
+                if (!shouldScale && !lastScaled) {
+                    // Already using native layout size; never call setFixedSize unnecessarily
+                    return@addOnLayoutChangeListener
+                }
+                lastScaled = shouldScale
+                lastRenderW = rw
+                lastRenderH = rh
+                pendingResize?.let { removeCallbacks(it) }
+                val resizeTask = Runnable {
+                    if (!isAttachedToWindow) return@Runnable
+                    if (shouldScale) {
+                        holder.setFixedSize(rw, rh)
+                    } else {
+                        holder.setSizeFromLayout()
+                    }
+                }
+                pendingResize = resizeTask
+                // Post outside layout pass so ViewRootImpl SurfaceSyncGroup is never stalled
+                post(resizeTask)
             }
         }
 
@@ -107,7 +122,9 @@ class MainActivity : ComponentActivity() {
                                 onActionTap = { gameEngine.triggerAction() },
                                 onPoundTap = { gameEngine.triggerGroundPound() },
                                 onCameraDrag = { dx -> gameEngine.rotateCameraBy(dx) },
-                                onCameraTurnButton = { dir -> gameEngine.setCameraRotateButton(dir) }
+                                onCameraPitchDrag = { dy -> gameEngine.adjustCameraPitch(dy) },
+                                onCameraTurnButton = { dir -> gameEngine.setCameraRotateButton(dir) },
+                                onCameraRecenter = { gameEngine.recenterCamera() }
                             )
                             GameHud(
                                 hud = hud,
@@ -143,6 +160,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
     }
 

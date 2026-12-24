@@ -352,6 +352,35 @@ class GameEngineTest {
         assertEquals(2, reloaded.starsByWorld[1])
     }
 
+    @Test
+    fun cameraPitchIsClampedAndRecenterAlignsBehindPlayer() {
+        engine.startNewGame(0)
+        // Pitch clamps cleanly within safe bounds
+        engine.adjustCameraPitch(5f)
+        assertEquals(0.72f, engine.cameraPitch, 0.001f)
+        engine.adjustCameraPitch(-5f)
+        assertEquals(0.18f, engine.cameraPitch, 0.001f)
+
+        // Turn player toward +X (facingYaw = 90 deg) and offset camera
+        engine.player.facingYaw = 90f
+        engine.cameraYaw = 0f
+        engine.recenterCamera()
+        stepSeconds(1.2f)
+        val expectedYaw = (-Math.PI / 2.0).toFloat()
+        var diff = (expectedYaw - engine.cameraYaw) % (Math.PI.toFloat() * 2f)
+        if (diff > Math.PI.toFloat()) diff -= Math.PI.toFloat() * 2f
+        if (diff < -Math.PI.toFloat()) diff += Math.PI.toFloat() * 2f
+        assertTrue("Camera should recenter behind player facing direction", kotlin.math.abs(diff) < 0.05f)
+
+        // Manual drag cancels active recenter
+        engine.cameraYaw = 0.5f
+        engine.recenterCamera()
+        engine.rotateCameraBy(0.2f)
+        val afterDrag = engine.cameraYaw
+        stepSeconds(0.5f)
+        assertEquals(afterDrag, engine.cameraYaw, 0.001f)
+    }
+
     private fun stepSeconds(seconds: Float, dt: Float = 0.02f) {
         val steps = (seconds / dt).toInt()
         repeat(steps) { engine.step(dt) }

@@ -48,6 +48,8 @@ class GameEngine(
     @Volatile private var actionPressedQueued: Boolean = false
     @Volatile private var poundPressedQueued: Boolean = false
     @Volatile private var camRotateInput: Float = 0f
+    @Volatile private var cameraRecenterActive: Boolean = false
+    @Volatile private var cameraRecenterTargetYaw: Float = 0f
 
     private var score: Int = 0
     private var coinsCollected: Int = 0
@@ -166,11 +168,24 @@ class GameEngine(
     }
 
     fun rotateCameraBy(deltaRad: Float) {
+        cameraRecenterActive = false
         cameraYaw += deltaRad
     }
 
+    fun adjustCameraPitch(deltaRad: Float) {
+        cameraPitch = (cameraPitch + deltaRad).coerceIn(0.18f, 0.72f)
+    }
+
     fun setCameraRotateButton(dir: Float) {
+        if (dir != 0f) cameraRecenterActive = false
         camRotateInput = dir
+    }
+
+    fun recenterCamera() {
+        // World camera sits behind the player at facingYaw + PI (so facing -Z -> cameraYaw = 0)
+        val facingRad = Math.toRadians(player.facingYaw.toDouble()).toFloat()
+        cameraRecenterTargetYaw = facingRad + Math.PI.toFloat()
+        cameraRecenterActive = true
     }
 
     private fun clearInputs() {
@@ -194,7 +209,9 @@ class GameEngine(
         shockwaves.clear()
         timeLeft = 300f
         cameraYaw = 0f
+        cameraPitch = 0.36f
         cameraShake = 0f
+        cameraRecenterActive = false
         comboCount = 0
 
         player.x = level.spawn.x
@@ -273,7 +290,20 @@ class GameEngine(
             }
 
             // PLAYING
-            cameraYaw += camRotateInput * 2.1f * dt
+            if (camRotateInput != 0f) {
+                cameraRecenterActive = false
+                cameraYaw += camRotateInput * 2.1f * dt
+            } else if (cameraRecenterActive) {
+                var diff = (cameraRecenterTargetYaw - cameraYaw) % (Math.PI.toFloat() * 2f)
+                if (diff > Math.PI.toFloat()) diff -= Math.PI.toFloat() * 2f
+                if (diff < -Math.PI.toFloat()) diff += Math.PI.toFloat() * 2f
+                if (abs(diff) < 0.02f) {
+                    cameraYaw = cameraRecenterTargetYaw
+                    cameraRecenterActive = false
+                } else {
+                    cameraYaw += diff * (dt * 9.5f).coerceAtMost(1f)
+                }
+            }
             if (cameraShake > 0f) cameraShake = (cameraShake - dt * 2.8f).coerceAtLeast(0f)
             if (bannerTimer > 0f) {
                 bannerTimer -= dt

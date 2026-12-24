@@ -20,6 +20,7 @@
     <string name="cd_sound_off">Sound off</string>
     <string name="cd_camera_left">Rotate camera left</string>
     <string name="cd_camera_right">Rotate camera right</string>
+    <string name="cd_camera_recenter">Recenter camera behind character</string>
     <string name="cd_jump">Jump</string>
     <string name="cd_action">Spin or shoot fireball</string>
     <string name="cd_pound">Ground pound</string>
